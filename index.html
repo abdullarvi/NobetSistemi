@@ -9,6 +9,8 @@
     <!-- FIREBASE BULUT VERİTABANI BAĞLANTILARI -->
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    <!-- EXCEL (.xlsx) ÇIKTISI İÇİN SHEETJS -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 
     <style>
         :root { --primary: #002060; --secondary: #1F4E78; --bg: #f5f7fa; --evci-bg: #e5e7eb; --weekend-bg: #dbeafe; --empty-weekend: #fed7aa; }
@@ -32,6 +34,8 @@
         input, select, button { padding: 9px 14px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; font-family: inherit; }
         .btn-action { background-color: var(--secondary); color: white; border: none; font-weight: bold; cursor: pointer; }
         .btn-success { background-color: #059669; color: white; border: none; font-weight: bold; cursor: pointer; }
+        .btn-excel { background-color: #15803d; color: white; border: none; font-weight: bold; cursor: pointer; }
+        .btn-excel:hover { background-color: #166534; }
         .btn-warning { background-color: #d97706; color: white; border: none; font-weight: bold; cursor: pointer; }
         .btn-print { background-color: #475569; color: white; border:none; font-weight: bold; cursor: pointer; }
         .btn-danger { background-color: #dc2626; color: white; border:none; font-size: 13px; cursor:pointer; padding: 8px 14px; font-weight:bold; }
@@ -44,29 +48,36 @@
         .btn-status-normal { background-color: #f0fdf4; color: #166534; border-color: #4ade80; }
         .btn-move { background-color: #e0f2fe; border: 1px solid #7dd3fc; color: #0369a1; padding: 5px 10px; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 14px; }
         
-        .search-box { display: flex; align-items: center; background: #fff; border: 2px solid var(--secondary); border-radius: 6px; overflow: hidden; padding: 0 5px; }
-        .search-box select { border: none; outline: none; font-weight: bold; color: var(--secondary); padding: 8px; background: transparent; cursor: pointer; }
+        /* BÜYÜTÜLMÜŞ KİŞİ ARAMA ALANI */
+        .search-box { display: flex; align-items: center; background: #fff; border: 3px solid var(--secondary); border-radius: 10px; overflow: hidden; padding: 4px 10px; min-width: 420px; box-shadow: 0 3px 8px rgba(0, 32, 96, 0.16); }
+        .search-box .search-icon { font-size: 22px; padding: 0 8px; }
+        .search-box select { border: none; outline: none; font-weight: bold; color: var(--primary); padding: 12px 10px; font-size: 18px; background: transparent; cursor: pointer; width: 100%; }
+        #clearHighlightBtn { padding: 10px 14px; font-size: 16px; font-weight: bold; border-radius: 6px; }
 
-        /* ÖN YÜZ (MODAL) BİLGİ KARTI TASARIMI */
-        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.65); backdrop-filter: blur(3px); z-index: 1000; display: none; align-items: center; justify-content: center; padding: 15px; box-sizing: border-box; }
-        .user-card { background: #fff; border: 2px solid var(--secondary); border-radius: 12px; width: 100%; max-width: 650px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.3); overflow: hidden; animation: modalPop 0.2s ease-out; }
+        /* GÜNLÜK EXCEL ÇIKTI KUTUSU */
+        .daily-export-box { display: flex; align-items: center; gap: 6px; background: #f0fdf4; border: 2px solid #15803d; padding: 4px 8px; border-radius: 8px; }
+        .daily-export-box select { padding: 8px 10px; font-weight: bold; color: #166534; border: 1px solid #86efac; background: #fff; font-size: 14px; }
+
+        /* BÜYÜTÜLMÜŞ ÖN YÜZ (MODAL) BİLGİ KARTI TASARIMI */
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.72); backdrop-filter: blur(4px); z-index: 1000; display: none; align-items: center; justify-content: center; padding: 20px; box-sizing: border-box; }
+        .user-card { background: #fff; border: 3px solid var(--secondary); border-radius: 16px; width: 95%; max-width: 900px; box-shadow: 0 25px 40px -10px rgba(0,0,0,0.45); overflow: hidden; animation: modalPop 0.2s ease-out; }
         @keyframes modalPop { from { transform: scale(0.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-        .card-header { background: var(--primary); color: white; padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; }
-        .card-header h3 { margin: 0; font-size: 18px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-        .card-close-btn { background: #dc2626; color: white; border: none; width: 36px; height: 36px; border-radius: 6px; font-size: 18px; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; }
-        .card-badge { background: rgba(255,255,255,0.2); padding: 4px 8px; border-radius: 4px; font-size: 13px; font-weight: bold; }
-        .card-stats { display: grid; grid-template-columns: repeat(3, 1fr); background: #f8fafc; border-bottom: 1px solid #e2e8f0; }
-        .card-stats > div { padding: 14px 10px; text-align: center; border-right: 1px solid #e2e8f0; }
+        .card-header { background: var(--primary); color: white; padding: 22px 26px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+        .card-header h3 { margin: 0; font-size: 25px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+        .card-close-btn { background: #dc2626; color: white; border: none; width: 48px; height: 48px; border-radius: 8px; font-size: 22px; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        .card-badge { background: rgba(255,255,255,0.22); padding: 6px 12px; border-radius: 6px; font-size: 16px; font-weight: bold; }
+        .card-stats { display: grid; grid-template-columns: repeat(3, 1fr); background: #f8fafc; border-bottom: 2px solid #e2e8f0; }
+        .card-stats > div { padding: 20px 14px; text-align: center; border-right: 1px solid #e2e8f0; }
         .card-stats > div:last-child { border-right: none; }
-        .card-stats span { display: block; font-size: 12px; color: #64748b; text-transform: uppercase; margin-bottom: 4px; font-weight:bold; }
-        .card-stats strong { font-size: 17px; color: var(--primary); }
+        .card-stats span { display: block; font-size: 14px; color: #64748b; text-transform: uppercase; margin-bottom: 6px; font-weight:bold; }
+        .card-stats strong { font-size: 24px; color: var(--primary); }
         .card-stats .total { background: #d1fae5; }
-        .card-stats .total strong { color: #047857; font-size:18px; }
-        .card-shifts-title { padding: 14px 20px 6px; font-size: 14px; font-weight: bold; color: #333; }
-        .card-shifts-list { padding: 8px 20px 20px; display: flex; flex-wrap: wrap; gap: 8px; max-height: 300px; overflow-y: auto; }
-        .shift-badge { background: #e0f2fe; border: 1px solid #7dd3fc; color: #0369a1; padding: 8px 12px; border-radius: 6px; font-size: 14px; }
+        .card-stats .total strong { color: #047857; font-size: 26px; }
+        .card-shifts-title { padding: 18px 26px 8px; font-size: 18px; font-weight: bold; color: #1e293b; }
+        .card-shifts-list { padding: 10px 26px 26px; display: flex; flex-wrap: wrap; gap: 12px; max-height: 440px; overflow-y: auto; }
+        .shift-badge { background: #e0f2fe; border: 2px solid #7dd3fc; color: #0369a1; padding: 12px 16px; border-radius: 8px; font-size: 17px; }
         .shift-badge.night { background: #ede9fe; border-color: #c4b5fd; color: #5b21b6; }
-        .card-footer { padding: 12px 20px; background: #f1f5f9; border-top: 1px solid #e2e8f0; display: flex; justify-content: flex-end; gap: 10px; }
+        .card-footer { padding: 16px 26px; background: #f1f5f9; border-top: 1px solid #e2e8f0; display: flex; justify-content: flex-end; gap: 12px; }
 
         /* MOBİL VE MASAÜSTÜ DOKUNMATİK SEÇİM ÇUBUĞU */
         .bulk-toolbar { position: fixed; bottom: 15px; left: 50%; transform: translateX(-50%); background: #0f172a; color: white; padding: 14px 20px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); z-index: 950; display: none; flex-direction: column; gap: 10px; border: 2px solid #38bdf8; min-width: 750px; max-width: 95vw; }
@@ -77,11 +88,41 @@
         .selected-cell { background-color: #38bdf8 !important; outline: 2px solid #0284c7 !important; color: #000 !important; font-weight: 900 !important; }
         .range-anchor-cell { outline: 3px dashed #f59e0b !important; background-color: #fef08a !important; }
 
-        /* TAM TABLO GÖRÜNÜMÜ (İç Kaydırma Kaldırıldı, Tam Ekran Açılır) */
-        .table-responsive { width: 100%; overflow: visible; border: 1px solid #ddd; border-radius: 5px; margin-bottom: 20px; }
+        /* GENEL TABLO YAPISI (YÖNETİCİ PANELİ VB.) */
+        .table-responsive { width: 100%; overflow: auto; border: 1px solid #ddd; border-radius: 5px; margin-bottom: 20px; background: #fff; }
         table { border-collapse: collapse; width: 100%; font-size: 12px; }
         th, td { border: 1px solid #ccc; padding: 7px 6px; text-align: center; white-space: nowrap; }
         th { background-color: var(--secondary); color: white; position: sticky; top: 0; z-index: 10; }
+
+        /* ÜST SATIR (TARİH) VE SOL SÜTUN (PERSONEL ADI) DONDURMA SİSTEMİ */
+        .table-scroll-freeze { width: 100%; max-height: 74vh; overflow: auto; border: 2px solid #94a3b8; border-radius: 6px; margin-bottom: 20px; position: relative; background: #fff; -webkit-overflow-scrolling: touch; }
+        table.freeze-table { border-collapse: separate; border-spacing: 0; width: max-content; min-width: 100%; font-size: 12px; }
+        table.freeze-table th, table.freeze-table td { border: none; border-right: 1px solid #cbd5e1; border-bottom: 1px solid #cbd5e1; padding: 7px 6px; text-align: center; white-space: nowrap; box-sizing: border-box; }
+        table.freeze-table thead tr:first-child th { border-top: 1px solid #cbd5e1; }
+        table.freeze-table th:first-child, table.freeze-table td:first-child { border-left: 1px solid #cbd5e1; }
+        table.freeze-table tbody td:nth-child(n+4) { min-width: 46px; }
+
+        /* Üst Satırlar Sabitleme (Aşağı Kaydırınca Donar) */
+        table.freeze-table thead tr:nth-child(1) th { position: sticky; top: 0; z-index: 20; height: 32px; background-color: var(--secondary); color: white; }
+        table.freeze-table thead tr:nth-child(2) th { position: sticky; top: 32px; z-index: 20; height: 26px; background-color: #2b5d8f; color: white; }
+
+        /* Sol 3 Sütun Sabitleme (Sağa Kaydırınca Donar) */
+        table.freeze-table thead tr:first-child th:nth-child(1),
+        table.freeze-table tbody td:nth-child(1) { position: sticky; left: 0; min-width: 42px; width: 42px; z-index: 15; }
+        table.freeze-table thead tr:first-child th:nth-child(2),
+        table.freeze-table tbody td:nth-child(2) { position: sticky; left: 42px; min-width: 68px; width: 68px; z-index: 15; }
+        table.freeze-table thead tr:first-child th:nth-child(3),
+        table.freeze-table tbody td:nth-child(3) { position: sticky; left: 110px; min-width: 220px; width: 220px; text-align: left; z-index: 15; box-shadow: 3px 0 6px -2px rgba(0, 0, 0, 0.28); }
+
+        /* Sol Üst Kesişim Köşesi (En Üstte Sabit) */
+        table.freeze-table thead tr:first-child th:nth-child(1),
+        table.freeze-table thead tr:first-child th:nth-child(2),
+        table.freeze-table thead tr:first-child th:nth-child(3) { z-index: 35 !important; top: 0; background-color: var(--primary); }
+
+        /* Sol Donmuş Hücrelerin Arka Planları */
+        table.freeze-table tbody td:nth-child(1),
+        table.freeze-table tbody td:nth-child(2),
+        table.freeze-table tbody td:nth-child(3) { background-color: #ffffff; }
         
         .evci-row td { background-color: var(--evci-bg) !important; }
         .evci-name { color: #C00000; }
@@ -111,21 +152,21 @@
             @page { size: A4 landscape; margin: 5mm; }
             body { background: white; margin: 0; padding: 0; min-width: auto; }
             .app-container { padding: 0; }
-            .header, .tabs, .toolbar, #panel, .login-btn, .admin-hint, .search-box, .modal-overlay, .bulk-toolbar { display: none !important; }
+            .header, .tabs, .toolbar, #panel, .login-btn, .admin-hint, .search-box, .daily-export-box, .modal-overlay, .bulk-toolbar { display: none !important; }
             .tab-content.active { display: block !important; padding: 0; box-shadow: none; }
-            .table-responsive { max-height: none !important; overflow: visible !important; border: none !important; margin-bottom: 20px !important; }
+            .table-responsive, .table-scroll-freeze { max-height: none !important; overflow: visible !important; border: none !important; margin-bottom: 20px !important; }
             h3.print-title { display: block !important; text-align: center; font-size: 12pt; font-weight: bold; margin: 5px 0 10px 0; color: black; }
-            table { width: 100% !important; max-width: 100% !important; table-layout: fixed; border-collapse: collapse; }
+            table, table.freeze-table { width: 100% !important; max-width: 100% !important; min-width: auto !important; table-layout: fixed; border-collapse: collapse !important; }
             tr { page-break-inside: avoid; page-break-after: auto; }
-            th, td { padding: 1px !important; border: 1pt solid #000 !important; font-size: 6.5pt !important; white-space: normal !important; text-align: center; vertical-align: middle; }
-            th:nth-child(1), td:nth-child(1) { width: 2% !important; position: static !important; }
-            th:nth-child(2), td:nth-child(2) { width: 4% !important; position: static !important; }
-            th:nth-child(3), td:nth-child(3) { width: 10% !important; position: static !important; text-align: left; }
+            th, td, table.freeze-table th, table.freeze-table td { padding: 1px !important; border: 1pt solid #000 !important; font-size: 6.5pt !important; white-space: normal !important; text-align: center; vertical-align: middle; position: static !important; left: auto !important; top: auto !important; box-shadow: none !important; min-width: 0 !important; height: auto !important; }
+            th:nth-child(1), td:nth-child(1), table.freeze-table th:nth-child(1), table.freeze-table td:nth-child(1) { width: 2% !important; }
+            th:nth-child(2), td:nth-child(2), table.freeze-table th:nth-child(2), table.freeze-table td:nth-child(2) { width: 4% !important; }
+            th:nth-child(3), td:nth-child(3), table.freeze-table th:nth-child(3), table.freeze-table td:nth-child(3) { width: 10% !important; text-align: left; }
             .highlight-mode tr { opacity: 1 !important; filter: none !important; }
             .highlighted-row td { background-color: inherit !important; color: inherit !important; font-weight: inherit !important; border: 1pt solid #000 !important; font-size: 6.5pt !important; }
             .editable-cell[contenteditable="true"] { background-color: transparent !important; outline: none !important; }
             * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; color-adjust: exact !important; }
-            th { background-color: #d1d5db !important; color: black !important; }
+            th, table.freeze-table thead tr th { background-color: #d1d5db !important; color: black !important; }
             .evci-row td { background-color: #f3f4f6 !important; }
             .weekend { background-color: #bfdbfe !important; }
             .empty-weekend { background-color: #fed7aa !important; }
@@ -139,7 +180,7 @@
 <div class="app-container">
     <div class="header">
         <h2 style="margin:0; font-size: 22px; text-transform: uppercase;">Bölük Nöbet Sistemi</h2>
-        <p style="margin:5px 0 0 0; font-size: 14px; opacity: 0.9;">Nöbet Otomasyonu V19 (Mobil Tam Ekran, Canlı Veritabanı & Dokunmatik Seçim)</p>
+        <p style="margin:5px 0 0 0; font-size: 14px; opacity: 0.9;">Nöbet Otomasyonu V20 (Canlı Veritabanı, Dondurulmuş Tablo & Günlük Excel)</p>
         <button id="loginBtn" class="login-btn" onclick="toggleAdmin()">🔒 Yönetici Girişi</button>
     </div>
 
@@ -179,12 +220,19 @@
                 <button class="btn-icon" style="background:#cbd5e1; font-weight:bold; font-size:16px;" onclick="changeMonthBy(1)" title="Sonraki Ay">▶</button>
             </div>
             
+            <!-- BÜYÜTÜLMÜŞ KİŞİ ARAMA KUTUSU -->
             <div class="search-box">
-                <span style="padding: 0 10px;">🔍</span>
+                <span class="search-icon">🔍</span>
                 <select id="userSearch" onchange="onUserSearchSelect()">
                     <option value="">İsminizi Seçin (Nöbet Kartımı Göster)</option>
                 </select>
-                <button id="clearHighlightBtn" class="btn-icon" style="display:none; background:#ef4444; color:white; margin-left:4px;" onclick="closeUserCard(true)" title="Seçimi Temizle">✖</button>
+                <button id="clearHighlightBtn" class="btn-icon" style="display:none; background:#ef4444; color:white; margin-left:6px;" onclick="closeUserCard(true)" title="Seçimi Temizle">✖</button>
+            </div>
+
+            <!-- GÜNLÜK NÖBET ÇİZELGESİ EXCEL ÇIKTISI -->
+            <div class="daily-export-box">
+                <select id="dailyExportDay" title="Excel çıktısı alınacak günü seçin"></select>
+                <button class="btn-excel" onclick="exportDailyExcel()">📊 Günlük Excel İndir</button>
             </div>
 
             <!-- MOBİL DOKUNMATİK SEÇİM VE SEÇİLEN HÜCRELERİ SİLME BUTONLARI -->
@@ -207,10 +255,10 @@
         </div>
         <div id="tablesWrapper">
             <h3 class="print-title" id="printTitleMain">ANA NÖBET ÇİZELGESİ</h3>
-            <div class="table-responsive" id="cizelgeContainerMain"></div>
+            <div class="table-scroll-freeze" id="cizelgeContainerMain"></div>
             <div id="haftasonuTableWrapper">
                 <h3 class="print-title" id="printTitleWeekend" style="margin-top: 15px; color:#8b0000;">HAFTASONU GÜNDÜZ (GECE YATSI) ÇİZELGESİ</h3>
-                <div class="table-responsive" id="cizelgeContainerWeekend"></div>
+                <div class="table-scroll-freeze" id="cizelgeContainerWeekend"></div>
             </div>
         </div>
     </div>
@@ -240,9 +288,9 @@
         </div>
         <div id="adaletWrapper">
             <h3 class="print-title" id="printTitleAdalet">ADALET PANOSU SAAT ANALİZİ</h3>
-            <div class="table-responsive" id="adaletContainerMain"></div>
+            <div class="table-scroll-freeze" id="adaletContainerMain"></div>
             <h3 style="text-align:center; color:#8b0000; margin-top:20px;">Gece Yatsı Listesi (Saat Analizi)</h3>
-            <div class="table-responsive" id="adaletContainerWeekend"></div>
+            <div class="table-scroll-freeze" id="adaletContainerWeekend"></div>
         </div>
     </div>
 
@@ -430,14 +478,13 @@
             database.ref('BolukNobetV19').on('value', (snapshot) => {
                 const data = snapshot.val();
                 if (data) {
-                    syncDBStructure(data); // Bulutta veri var, onu ekrana yansıt
+                    syncDBStructure(data);
                 } else {
-                    // Bulut boşsa, cihazın kendi yerel hafızasına bak
                     const localData = localStorage.getItem('nobetDB_V16');
                     if (localData) {
                         const parsed = JSON.parse(localData);
                         syncDBStructure(parsed);
-                        database.ref('BolukNobetV19').set(parsed); // YERELİ BULUTA FIRLAT
+                        database.ref('BolukNobetV19').set(parsed);
                     } else {
                         syncDBStructure(null);
                     }
@@ -475,7 +522,7 @@
         const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(db));
         const a = document.createElement('a');
         a.setAttribute("href", dataStr);
-        a.setAttribute("download", "nobet_sistemi_yedek_v19.json");
+        a.setAttribute("download", "nobet_sistemi_yedek_v20.json");
         document.body.appendChild(a); a.click(); a.remove();
     }
 
@@ -729,11 +776,184 @@
         });
     }
 
+    function populateDailyExportDays(year, month, numDays) {
+        const sel = document.getElementById('dailyExportDay');
+        if(!sel) return;
+        const prevVal = parseInt(sel.value);
+        const today = new Date();
+        let defaultDay = 1;
+        if(today.getFullYear() === year && (today.getMonth() + 1) === month) {
+            defaultDay = today.getDate();
+        }
+        let html = '';
+        for(let d = 1; d <= numDays; d++) {
+            const wd = new Date(year, month - 1, d).getDay();
+            html += `<option value="${d}">${d} ${monthsTR[month - 1]} (${daysNameTR[wd]})</option>`;
+        }
+        sel.innerHTML = html;
+        if(!isNaN(prevVal) && prevVal >= 1 && prevVal <= numDays) {
+            sel.value = prevVal;
+        } else {
+            sel.value = defaultDay;
+        }
+    }
+
+    // ================= GÜNLÜK NÖBET ÇİZELGESİ EXCEL ÇIKTISI (.xlsx) =================
+    function exportDailyExcel() {
+        const monthVal = document.getElementById('monthPicker').value;
+        if(!monthVal || !currentMonthInfo || !currentMonthInfo.year) return;
+        const isPublished = !!db.publishedMonths[monthVal];
+        if(!adminMode && !isPublished) {
+            alert("Bu ay için henüz yayınlanmış bir nöbet çizelgesi bulunmuyor.");
+            return;
+        }
+
+        const { year, month } = currentMonthInfo;
+        const dayNum = parseInt(document.getElementById('dailyExportDay').value) || 1;
+        const dateObj = new Date(year, month - 1, dayNum);
+        const dayName = daysNameTR[dateObj.getDay()];
+        const monthName = monthsTR[month - 1];
+        const fullDateTitle = `${dayNum} ${monthName.toUpperCase()} ${year} ${dayName.toUpperCase()}`;
+        const wkIndex = currentWeekendDays.indexOf(dayNum);
+
+        let dutyRows = [];
+        let otherStatusRows = [];
+        let assignedKeys = new Set();
+
+        // 1) Tanımlı nöbet saatlerine göre sırayla topla
+        db.shifts.forEach(shift => {
+            let foundForShift = [];
+
+            db.names.forEach(name => {
+                const val = (currentDraftMain[name] && currentDraftMain[name][dayNum - 1]) ? currentDraftMain[name][dayNum - 1].trim() : "";
+                if(val === shift) {
+                    const isEvci = db.evciList.includes(name);
+                    foundForShift.push({
+                        shift: shift,
+                        apolet: db.apolet[name] || "-",
+                        name: name,
+                        statu: isEvci ? "Ana Liste (Evci)" : "Ana Liste"
+                    });
+                    assignedKeys.add("main_" + name);
+                }
+            });
+
+            if(wkIndex !== -1) {
+                db.geceYatsiList.forEach(name => {
+                    const val = (currentDraftGy[name] && currentDraftGy[name][wkIndex]) ? currentDraftGy[name][wkIndex].trim() : "";
+                    if(val === shift) {
+                        foundForShift.push({
+                            shift: shift,
+                            apolet: db.apolet[name] || "-",
+                            name: name,
+                            statu: "Haftasonu Gündüz (Gece Yatsı)"
+                        });
+                        assignedKeys.add("gy_" + name);
+                    }
+                });
+            }
+
+            if(foundForShift.length > 0) {
+                foundForShift.forEach(item => dutyRows.push(item));
+            } else {
+                dutyRows.push({ shift: shift, apolet: "-", name: "— BOŞ —", statu: "-" });
+            }
+        });
+
+        // 2) Özel saat veya İzinli / Raporlu / Görevli durumlarını yakala
+        db.names.forEach(name => {
+            if(assignedKeys.has("main_" + name)) return;
+            const val = (currentDraftMain[name] && currentDraftMain[name][dayNum - 1]) ? currentDraftMain[name][dayNum - 1].trim() : "";
+            if(!val) return;
+            const isEvci = db.evciList.includes(name);
+            if(getShiftHours(val) > 0) {
+                dutyRows.push({ shift: val, apolet: db.apolet[name] || "-", name: name, statu: isEvci ? "Ana Liste (Evci)" : "Ana Liste" });
+            } else {
+                otherStatusRows.push({ durum: val, apolet: db.apolet[name] || "-", name: name, statu: isEvci ? "Ana Liste (Evci)" : "Ana Liste" });
+            }
+        });
+
+        if(wkIndex !== -1) {
+            db.geceYatsiList.forEach(name => {
+                if(assignedKeys.has("gy_" + name)) return;
+                const val = (currentDraftGy[name] && currentDraftGy[name][wkIndex]) ? currentDraftGy[name][wkIndex].trim() : "";
+                if(!val) return;
+                if(getShiftHours(val) > 0) {
+                    dutyRows.push({ shift: val, apolet: db.apolet[name] || "-", name: name, statu: "Haftasonu Gündüz (Gece Yatsı)" });
+                } else {
+                    otherStatusRows.push({ durum: val, apolet: db.apolet[name] || "-", name: name, statu: "Gece Yatsı" });
+                }
+            });
+        }
+
+        // Excel satırlarını oluştur
+        let sheetData = [
+            [`${fullDateTitle} - GÜNLÜK NÖBET ÇİZELGESİ`],
+            [],
+            ["S.N", "NÖBET SAATİ", "APOLET NO", "PERSONEL ADI SOYADI", "LİSTE / STATÜ", "İMZA"]
+        ];
+
+        dutyRows.forEach((row, idx) => {
+            sheetData.push([idx + 1, row.shift, row.apolet, row.name, row.statu, ""]);
+        });
+
+        if(otherStatusRows.length > 0) {
+            sheetData.push([]);
+            sheetData.push(["İZİNLİ / RAPORLU / GÖREVLİ PERSONEL"]);
+            sheetData.push(["S.N", "DURUMU", "APOLET NO", "PERSONEL ADI SOYADI", "LİSTE / STATÜ", "AÇIKLAMA"]);
+            otherStatusRows.forEach((row, idx) => {
+                sheetData.push([idx + 1, row.durum, row.apolet, row.name, row.statu, ""]);
+            });
+        }
+
+        const safeMonthFile = monthName.replace(/İ/g,'I').replace(/ı/g,'i').replace(/Ş/g,'S').replace(/ş/g,'s').replace(/Ğ/g,'G').replace(/ğ/g,'g').replace(/Ü/g,'U').replace(/ü/g,'u').replace(/Ö/g,'O').replace(/ö/g,'o').replace(/Ç/g,'C').replace(/ç/g,'c');
+        const fileName = `Gunluk_Nobet_${String(dayNum).padStart(2,'0')}_${safeMonthFile}_${year}.xlsx`;
+
+        if(typeof XLSX !== 'undefined') {
+            const wb = XLSX.utils.book_new();
+            const ws = XLSX.utils.aoa_to_sheet(sheetData);
+            ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 5 } }];
+            if(otherStatusRows.length > 0) {
+                const statusTitleRow = 3 + dutyRows.length + 1;
+                ws['!merges'].push({ s: { r: statusTitleRow, c: 0 }, e: { r: statusTitleRow, c: 5 } });
+            }
+            ws['!cols'] = [
+                { wch: 6 },
+                { wch: 15 },
+                { wch: 12 },
+                { wch: 34 },
+                { wch: 30 },
+                { wch: 18 }
+            ];
+            XLSX.utils.book_append_sheet(wb, ws, `${dayNum} ${monthName}`);
+            XLSX.writeFile(wb, fileName);
+        } else {
+            // Çevrimdışı yedek Excel çıktısı (.xls)
+            let tbl = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8"></head><body><table border="1">`;
+            sheetData.forEach(r => {
+                tbl += `<tr>` + r.map(c => `<td>${c}</td>`).join('') + `</tr>`;
+            });
+            tbl += `</table></body></html>`;
+            const blob = new Blob([tbl], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = fileName.replace('.xlsx', '.xls');
+            document.body.appendChild(a); a.click(); a.remove();
+        }
+    }
+
     function handleMonthChange() {
         const monthVal = document.getElementById('monthPicker').value;
         if(!monthVal) return;
         clearCellSelection();
         
+        const [yearStr, monthStr] = monthVal.split('-');
+        const year = parseInt(yearStr);
+        const month = parseInt(monthStr);
+        const numDays = new Date(year, month, 0).getDate(); 
+        currentMonthInfo = { year, month, numDays, monthVal };
+        populateDailyExportDays(year, month, numDays);
+
         const isPublished = !!db.publishedMonths[monthVal];
         
         if (!adminMode && !isPublished) {
@@ -744,12 +964,6 @@
         
         document.getElementById('unpublishedWarning').style.display = 'none';
         document.getElementById('tablesWrapper').style.display = 'block';
-        
-        const [yearStr, monthStr] = monthVal.split('-');
-        const year = parseInt(yearStr);
-        const month = parseInt(monthStr);
-        const numDays = new Date(year, month, 0).getDate(); 
-        currentMonthInfo = { year, month, numDays, monthVal };
         
         currentWeekendDays = [];
         for(let d=1; d<=numDays; d++) {
@@ -1080,7 +1294,7 @@
         
         const isDirectEdit = (adminMode && !touchSelectMode);
 
-        let htmlMain = '<table id="cizelgeTablosu"><thead><tr><th rowspan="2">S.N</th><th rowspan="2">Apolet No</th><th rowspan="2">Personel Adı</th>';
+        let htmlMain = '<table id="cizelgeTablosu" class="freeze-table"><thead><tr><th rowspan="2">S.N</th><th rowspan="2">Apolet No</th><th rowspan="2">Personel Adı</th>';
         for(let d=1; d<=numDays; d++) { htmlMain += `<th>${d}</th>`; }
         htmlMain += '</tr><tr>';
         const dNames = ["Paz", "Pzt", "Sal", "Çar", "Per", "Cum", "Cts"];
@@ -1092,7 +1306,7 @@
         
         db.names.forEach((name, index) => {
             const isEvci = db.evciList.includes(name);
-            htmlMain += `<tr class="${isEvci ? 'evci-row' : ''}"><td>${index + 1}</td><td>${db.apolet[name]||'-'}</td><td class="${isEvci ? 'evci-name' : ''}" style="text-align:left;">${name} ${isEvci ? '<span style="font-size:9px;">(E)</span>' : ''}</td>`;
+            htmlMain += `<tr class="${isEvci ? 'evci-row' : ''}"><td>${index + 1}</td><td>${db.apolet[name]||'-'}</td><td class="${isEvci ? 'evci-name' : ''}" style="text-align:left; font-weight:bold;">${name} ${isEvci ? '<span style="font-size:9px;">(E)</span>' : ''}</td>`;
             for(let d=1; d<=numDays; d++) {
                 const dateObj = new Date(year, month-1, d);
                 const isWeekend = (dateObj.getDay() === 0 || dateObj.getDay() === 6);
@@ -1109,7 +1323,7 @@
         document.getElementById('cizelgeContainerMain').innerHTML = htmlMain;
 
         if(db.geceYatsiList.length > 0 && currentWeekendDays.length > 0) {
-            let htmlWk = '<table><thead><tr><th rowspan="2">S.N</th><th rowspan="2">Apolet No</th><th rowspan="2">Haftasonu Personeli</th>';
+            let htmlWk = '<table class="freeze-table"><thead><tr><th rowspan="2">S.N</th><th rowspan="2">Apolet No</th><th rowspan="2">Haftasonu Personeli</th>';
             currentWeekendDays.forEach(d => { htmlWk += `<th>${d}</th>`; });
             htmlWk += '</tr><tr>';
             currentWeekendDays.forEach(d => {
@@ -1191,7 +1405,7 @@
         const rangeLabel = (startM === endM) ? `${startM}` : `${startM} / ${endM}`;
         document.getElementById('printTitleAdalet').innerText = `${rangeLabel} DÖNEMİ ADALET PANOSU SAAT ANALİZİ`;
 
-        let htmlMain = '<table id="adaletTablosu" style="width:100%; margin:auto;"><thead><tr><th rowspan="2">S.N</th><th rowspan="2">Apolet No</th><th rowspan="2" style="text-align:left;">Personel</th><th rowspan="2">Seçili Dönem Öncesi (Saat)</th>';
+        let htmlMain = '<table id="adaletTablosu" class="freeze-table"><thead><tr><th rowspan="2">S.N</th><th rowspan="2">Apolet No</th><th rowspan="2" style="text-align:left;">Personel</th><th rowspan="2">Seçili Dönem Öncesi (Saat)</th>';
         htmlMain += `<th colspan="${db.shifts.length}" style="background:#cbd5e1; color:#333;">SEÇİLİ TARİH ARALIĞI (${rangeLabel}) SAAT DAĞILIMI</th>`;
         htmlMain += '<th rowspan="2">Seçili Dönem Toplamı</th><th rowspan="2" style="background:#047857; color:white;">Genel Toplam (Saat)</th><th rowspan="2">Statü</th></tr><tr>';
         db.shifts.forEach(s => { htmlMain += `<th class="shift-col">${s}</th>`; });
@@ -1241,7 +1455,7 @@
         htmlMain += '</tbody></table>'; document.getElementById('adaletContainerMain').innerHTML = htmlMain;
 
         if(db.geceYatsiList.length > 0) {
-            let htmlWk = `<table style="width:100%; max-width:900px; margin:auto;"><thead><tr><th>S.N</th><th>Apolet No</th><th style="text-align:left;">Personel</th><th>Seçili Dönem Öncesi</th><th>08-13 Sayısı</th><th>13-18 Sayısı</th><th>Seçili Dönem (${rangeLabel})</th><th style="background:#047857; color:white;">Genel Toplam (Saat)</th><th>Statü</th></tr></thead><tbody>`;
+            let htmlWk = `<table class="freeze-table"><thead><tr><th>S.N</th><th>Apolet No</th><th style="text-align:left;">Personel</th><th>Seçili Dönem Öncesi</th><th>08-13 Sayısı</th><th>13-18 Sayısı</th><th>Seçili Dönem (${rangeLabel})</th><th style="background:#047857; color:white;">Genel Toplam (Saat)</th><th>Statü</th></tr></thead><tbody>`;
             db.geceYatsiList.forEach((name, i) => {
                 const pHours = calculatePriorHours(name, startM, false);
                 let rangeShiftsCount = 0; let rangeHoursTotal = 0;
@@ -1511,13 +1725,13 @@
             });
         }
         if(shiftCount === 0 && shiftsHtml === '') {
-            shiftsHtml = '<span style="color:#64748b; font-size:13px; padding:5px;">Bu ay hiç nöbet yazılmamış.</span>';
+            shiftsHtml = '<span style="color:#64748b; font-size:16px; padding:8px;">Bu ay hiç nöbet yazılmamış.</span>';
         }
 
         cardContainer.innerHTML = `
             <div class="card-header">
                 <h3>
-                    ${db.apolet[selected] ? `<span style="background: #fde047; color:#002060; padding: 2px 8px; border-radius: 5px; font-weight:900;">Apolet: ${db.apolet[selected]}</span>` : ''}
+                    ${db.apolet[selected] ? `<span style="background: #fde047; color:#002060; padding: 4px 12px; border-radius: 6px; font-weight:900; font-size:20px;">Apolet: ${db.apolet[selected]}</span>` : ''}
                     <span>${selected}</span>
                     <span class="card-badge">${statu}</span>
                 </h3>
@@ -1525,14 +1739,14 @@
             </div>
             <div class="card-stats">
                 <div><span>Geçmiş Saat</span><strong>${pastH} Saat</strong></div>
-                <div><span>${monthsTR[month-1]} ${year}</span><strong>${shiftCount} Nöbet (${monthH} S.)</strong><span style="font-size:10px; margin-top:2px;">☀️ ${dayCount} Gündüz | 🌙 ${nightCount} Gece</span></div>
+                <div><span>${monthsTR[month-1]} ${year}</span><strong>${shiftCount} Nöbet (${monthH} S.)</strong><span style="font-size:13px; margin-top:4px;">☀️ ${dayCount} Gündüz | 🌙 ${nightCount} Gece</span></div>
                 <div class="total"><span>Genel Toplam</span><strong>${pastH + monthH} Saat</strong></div>
             </div>
             <div class="card-shifts-title">📅 ${monthsTR[month-1]} ${year} Nöbet Günleri ve Saatleri:</div>
             <div class="card-shifts-list">${shiftsHtml}</div>
             <div class="card-footer">
-                <button class="btn-action" style="padding:7px 14px; font-size:13px;" onclick="scrollToHighlightedRow()">📋 Tabloda Satırımı Göster</button>
-                <button class="btn-danger" style="padding:7px 14px; font-size:13px;" onclick="closeUserCard(true)">✖ Kapat (Genel Listeye Dön)</button>
+                <button class="btn-action" style="padding:12px 20px; font-size:16px;" onclick="scrollToHighlightedRow()">📋 Tabloda Satırımı Göster</button>
+                <button class="btn-danger" style="padding:12px 20px; font-size:16px;" onclick="closeUserCard(true)">✖ Kapat (Genel Listeye Dön)</button>
             </div>
         `;
         modal.style.display = 'flex';
